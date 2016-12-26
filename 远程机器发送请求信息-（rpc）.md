@@ -37,3 +37,29 @@ import com.rabbitmq.client.AMQP.BasicProperties;
 但是这样带来一个新的问题， 我们接收到的响应不知道是属于哪个队列请求的响应。这时需要 **correlationId** 属性。我们可以为每个请求设定唯一的值。通过这个属性，我们可以判断回调队列里收到的信息是属于哪个请求的响应。如果我们看到一个不知道的 **correlationId**, 我们可以很安全的丢弃这条信息-因为它不属于我们的请求。
 
 你或许会问，为什么我们要忽略回调队列里不知道的信息，而不是失败的错误呢？ 
+
+
+***总结***
+
+*我们的RPC工作的流程*
+
+* 在客户端启动时，会随机创建一个匿名的唯一的回调队列。
+* 对于一个RPC 请求，客户端会传一个信息，带两个参数： **replyTo**：标识回调队列，**correlation**：为每个请求设置一个唯一的值
+* 接着，把请求发送到 **rpc_queue** 的队列。
+* Rpc worker(:服务器) 在这个队列上等待接收消息。当请求出现的时候，做完任务并且发送结果给客户端，带着 **replyTo** 属性。
+* 客户端在回调队列上等待接收数据，当信息显示时，会检查
+**correlationId** 属性，值若匹配，返回响应给应用程序。
+
+***整合***
+
+*Fibonacci部分* 如下：
+
+```
+private static int fib(int n) throws Exception {
+	if (n == 0) return 0;
+	fi (n == 1) return 1;
+	return fib(n-1) + fib(n-2);
+```
+声明斐波那契函数，只接受正整数。
+
+*RPCServer.java*
